@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Issue, Department, TeamMember, RootCause } from "@shared/schema";
+import { ISSUE_STATUSES } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,11 +12,31 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Bug, Search, Filter, Trash2, Edit, Download, FileSpreadsheet } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Bug, Search, Filter, Trash2, Edit, Download, FileSpreadsheet, List, LayoutGrid, GripVertical } from "lucide-react";
+import { format as formatDate } from "date-fns";
 import { exportData, type ExportFormat } from "@/lib/export";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DndContext,
+  DragOverlay,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragStartEvent,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useDroppable } from "@dnd-kit/core";
 
 const priorityColors: Record<string, string> = {
   low: "bg-slate-400",
@@ -31,6 +52,101 @@ const statusColors: Record<string, string> = {
   closed: "bg-slate-500",
 };
 
+const STATUS_DISPLAY = [
+  { id: "open", name: "Open", color: "bg-yellow-500" },
+  { id: "in_progress", name: "In Progress", color: "bg-blue-500" },
+  { id: "resolved", name: "Resolved", color: "bg-green-500" },
+  { id: "closed", name: "Closed", color: "bg-slate-500" },
+] as const;
+
+function SortableIssueCard({ issue, department, onEdit }: { issue: Issue; department?: Department; onEdit: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: issue.id.toString(),
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card
+      ref={setNodeRef}
+      style={style}
+      className="hover-elevate cursor-grab active:cursor-grabbing"
+      data-testid={`card-issue-kanban-${issue.id}`}
+    >
+      <CardContent className="p-3">
+        <div className="flex items-start justify-between mb-2">
+          <div {...attributes} {...listeners} data-testid={`drag-handle-issue-${issue.id}`}>
+            <GripVertical className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onEdit} data-testid={`button-edit-kanban-issue-${issue.id}`}>
+            <Edit className="h-3 w-3" />
+          </Button>
+        </div>
+        <h4 className="font-medium text-sm mb-1 line-clamp-2">{issue.title}</h4>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className={`w-2 h-2 rounded-full ${priorityColors[issue.priority]}`} />
+          <span className="capitalize">{issue.priority}</span>
+        </div>
+        {department && <Badge variant="outline" className="mt-2 text-xs">{department.name}</Badge>}
+        {issue.category && <Badge variant="secondary" className="mt-2 ml-1 text-xs">{issue.category}</Badge>}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DroppableColumn({ status, issues, departments, onEdit }: { 
+  status: typeof STATUS_DISPLAY[number]; 
+  issues: Issue[]; 
+  departments: Department[];
+  onEdit: (issue: Issue) => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `column-${status.id}`,
+    data: { type: "column", statusId: status.id },
+  });
+
+  return (
+    <div className="flex-shrink-0 w-72" data-testid={`kanban-column-${status.id}`}>
+      <Card className={`h-full transition-colors ${isOver ? "ring-2 ring-primary" : ""}`}>
+        <CardHeader className="p-3">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <span className={`w-3 h-3 rounded-full ${status.color}`} />
+            {status.name}
+            <Badge variant="secondary" className="ml-auto">{issues.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent 
+          ref={setNodeRef}
+          className={`p-2 space-y-2 min-h-[200px] transition-colors ${isOver ? "bg-primary/5" : ""}`}
+        >
+          <SortableContext items={issues.map(i => i.id.toString())} strategy={verticalListSortingStrategy}>
+            {issues.map((issue) => {
+              const department = departments.find((d) => d.id === issue.departmentId);
+              return (
+                <SortableIssueCard
+                  key={issue.id}
+                  issue={issue}
+                  department={department}
+                  onEdit={() => onEdit(issue)}
+                />
+              );
+            })}
+          </SortableContext>
+          {issues.length === 0 && (
+            <div className={`text-center py-8 text-muted-foreground text-sm border-2 border-dashed rounded-md ${isOver ? "border-primary bg-primary/10" : ""}`}>
+              Drop here
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function Issues() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -38,6 +154,13 @@ export default function Issues() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
+  const [activeIssue, setActiveIssue] = useState<Issue | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const { data: issues = [], isLoading } = useQuery<Issue[]>({
     queryKey: ["/api/issues"],
@@ -71,7 +194,6 @@ export default function Issues() {
       queryClient.invalidateQueries({ queryKey: ["/api/issues"] });
       setEditingIssue(null);
       setIsDialogOpen(false);
-      toast({ title: "Issue updated successfully" });
     },
   });
 
@@ -91,6 +213,39 @@ export default function Issues() {
     return matchesSearch && matchesStatus && matchesDepartment;
   });
 
+  const handleDragStart = (event: DragStartEvent) => {
+    const issue = issues.find(i => i.id.toString() === event.active.id);
+    setActiveIssue(issue || null);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveIssue(null);
+
+    if (!over) return;
+
+    const issueId = parseInt(active.id as string);
+    const issue = issues.find(i => i.id === issueId);
+    if (!issue) return;
+
+    let targetStatus: string | null = null;
+
+    const overId = over.id as string;
+    if (overId.startsWith("column-")) {
+      targetStatus = overId.replace("column-", "");
+    } else {
+      const overIssue = issues.find(i => i.id.toString() === overId);
+      if (overIssue) {
+        targetStatus = overIssue.status;
+      }
+    }
+
+    if (targetStatus && targetStatus !== issue.status) {
+      updateMutation.mutate({ id: issue.id, status: targetStatus });
+      toast({ title: `Moved to ${STATUS_DISPLAY.find(s => s.id === targetStatus)?.name}` });
+    }
+  };
+
   const handleExport = (exportFormat: ExportFormat) => {
     const headers = ["ID", "Title", "Department", "Status", "Priority", "Reported By", "Category", "Created At"];
     const rows = filteredIssues.map((issue) => [
@@ -101,7 +256,7 @@ export default function Issues() {
       issue.priority,
       issue.reportedBy || "",
       issue.category || "",
-      issue.createdAt ? format(new Date(issue.createdAt), "yyyy-MM-dd") : "",
+      issue.createdAt ? formatDate(new Date(issue.createdAt), "yyyy-MM-dd") : "",
     ]);
     
     exportData({ filename: "issues", headers, rows, format: exportFormat });
@@ -142,6 +297,113 @@ export default function Issues() {
     );
   }
 
+  const renderKanbanBoard = () => (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCorners}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="flex gap-4 overflow-x-auto pb-4">
+        {STATUS_DISPLAY.map((status) => {
+          const statusIssues = filteredIssues.filter(i => i.status === status.id);
+          return (
+            <DroppableColumn
+              key={status.id}
+              status={status}
+              issues={statusIssues}
+              departments={departments}
+              onEdit={(issue) => { setEditingIssue(issue); setIsDialogOpen(true); }}
+            />
+          );
+        })}
+      </div>
+      <DragOverlay>
+        {activeIssue ? (
+          <Card className="w-72 shadow-lg">
+            <CardContent className="p-3">
+              <h4 className="font-medium text-sm mb-1 line-clamp-2">{activeIssue.title}</h4>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span className={`w-2 h-2 rounded-full ${priorityColors[activeIssue.priority]}`} />
+                <span className="capitalize">{activeIssue.priority}</span>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  );
+
+  const renderListView = () => (
+    <>
+      {filteredIssues.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <Bug className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium mb-2">No Issues Found</h3>
+            <p className="text-muted-foreground">
+              {issues.length === 0 ? "Create your first issue to get started." : "No issues match your filters."}
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4">
+          {filteredIssues.map((issue) => {
+            const department = departments.find((d) => d.id === issue.departmentId);
+            const assignee = teamMembers.find((m) => m.id === issue.assigneeId);
+            const rootCause = rootCauses.find((rc) => rc.id === issue.rootCauseId);
+            
+            return (
+              <Card key={issue.id} className="hover-elevate" data-testid={`card-issue-${issue.id}`}>
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className={`w-2 h-2 rounded-full ${priorityColors[issue.priority]}`} />
+                        <h3 className="font-medium truncate">{issue.title}</h3>
+                        <Badge variant="outline" className={statusColors[issue.status] + " text-white"}>
+                          {issue.status.replace("_", " ")}
+                        </Badge>
+                      </div>
+                      {issue.description && (
+                        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{issue.description}</p>
+                      )}
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        {department && <Badge variant="secondary">{department.name}</Badge>}
+                        {assignee && <span>Assigned to: {assignee.name}</span>}
+                        {issue.reportedBy && <span>Reported by: {issue.reportedBy}</span>}
+                        {rootCause && <Badge variant="outline" className="text-orange-500 border-orange-500">RC: {rootCause.name}</Badge>}
+                        {issue.createdAt && <span>{formatDate(new Date(issue.createdAt), "MMM d, yyyy")}</span>}
+                      </div>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => { setEditingIssue(issue); setIsDialogOpen(true); }}
+                        data-testid={`button-edit-issue-${issue.id}`}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => deleteMutation.mutate(issue.id)}
+                        data-testid={`button-delete-issue-${issue.id}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -151,7 +413,17 @@ export default function Issues() {
           </h1>
           <p className="text-muted-foreground mt-1">Track and manage system issues from all departments.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "list" | "kanban")}>
+            <TabsList>
+              <TabsTrigger value="list" data-testid="tab-list-view">
+                <List className="h-4 w-4 mr-1" /> List
+              </TabsTrigger>
+              <TabsTrigger value="kanban" data-testid="tab-kanban-view">
+                <LayoutGrid className="h-4 w-4 mr-1" /> Board
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-export-issues">
@@ -318,71 +590,7 @@ export default function Issues() {
         </Select>
       </div>
 
-      {filteredIssues.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Bug className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium mb-2">No Issues Found</h3>
-            <p className="text-muted-foreground">
-              {issues.length === 0 ? "Create your first issue to get started." : "No issues match your filters."}
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4">
-          {filteredIssues.map((issue) => {
-            const department = departments.find((d) => d.id === issue.departmentId);
-            const assignee = teamMembers.find((m) => m.id === issue.assigneeId);
-            const rootCause = rootCauses.find((rc) => rc.id === issue.rootCauseId);
-            
-            return (
-              <Card key={issue.id} className="hover-elevate" data-testid={`card-issue-${issue.id}`}>
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className={`w-2 h-2 rounded-full ${priorityColors[issue.priority]}`} />
-                        <h3 className="font-medium truncate">{issue.title}</h3>
-                        <Badge variant="outline" className={statusColors[issue.status] + " text-white"}>
-                          {issue.status.replace("_", " ")}
-                        </Badge>
-                      </div>
-                      {issue.description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{issue.description}</p>
-                      )}
-                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                        {department && <Badge variant="secondary">{department.name}</Badge>}
-                        {assignee && <span>Assigned to: {assignee.name}</span>}
-                        {issue.reportedBy && <span>Reported by: {issue.reportedBy}</span>}
-                        {rootCause && <Badge variant="outline" className="text-orange-500 border-orange-500">RC: {rootCause.name}</Badge>}
-                        {issue.createdAt && <span>{format(new Date(issue.createdAt), "MMM d, yyyy")}</span>}
-                      </div>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => { setEditingIssue(issue); setIsDialogOpen(true); }}
-                        data-testid={`button-edit-issue-${issue.id}`}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => deleteMutation.mutate(issue.id)}
-                        data-testid={`button-delete-issue-${issue.id}`}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+      {viewMode === "kanban" ? renderKanbanBoard() : renderListView()}
     </div>
   );
 }

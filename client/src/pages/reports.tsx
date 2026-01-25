@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart3, PieChart, Download, FileSpreadsheet } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from "date-fns";
+import { format as formatDate, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { exportData, type ExportFormat } from "@/lib/export";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -70,7 +70,7 @@ export default function Reports() {
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
   const issuesByDay = daysInMonth.map((day) => ({
-    date: format(day, "MMM d"),
+    date: formatDate(day, "MMM d"),
     created: issues.filter((i) => i.createdAt && isSameDay(new Date(i.createdAt), day)).length,
     resolved: issues.filter((i) => i.resolvedAt && isSameDay(new Date(i.resolvedAt), day)).length,
   }));
@@ -87,7 +87,7 @@ export default function Reports() {
       issue.priority,
       issue.reportedBy || "",
       issue.category || "",
-      issue.createdAt ? format(new Date(issue.createdAt), "yyyy-MM-dd") : "",
+      issue.createdAt ? formatDate(new Date(issue.createdAt), "yyyy-MM-dd") : "",
     ]);
     
     exportData({ filename: "issues-report", headers, rows, format: exportFormat });
@@ -103,7 +103,7 @@ export default function Reports() {
       PROJECT_PHASES.find((p) => p.id === project.phase)?.name || project.phase,
       project.priority,
       project.requestedBy || "",
-      project.createdAt ? format(new Date(project.createdAt), "yyyy-MM-dd") : "",
+      project.createdAt ? formatDate(new Date(project.createdAt), "yyyy-MM-dd") : "",
     ]);
     
     exportData({ filename: "projects-report", headers, rows, format: exportFormat });

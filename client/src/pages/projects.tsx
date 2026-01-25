@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Rocket, Download, List, LayoutGrid, GripVertical, Trash2, Edit, FileSpreadsheet } from "lucide-react";
-import { format } from "date-fns";
+import { format as formatDate } from "date-fns";
 import { exportData, type ExportFormat } from "@/lib/export";
 import {
   DndContext,
@@ -238,7 +238,7 @@ export default function Projects() {
       project.priority,
       project.requestedBy || "",
       teamMembers.find((m) => m.id === project.assigneeId)?.name || "",
-      project.createdAt ? format(new Date(project.createdAt), "yyyy-MM-dd") : "",
+      project.createdAt ? formatDate(new Date(project.createdAt), "yyyy-MM-dd") : "",
     ]);
 
     exportData({ filename: "projects", headers, rows, format });
@@ -480,7 +480,7 @@ export default function Projects() {
                           <Badge variant="outline" className="capitalize">{project.priority}</Badge>
                         </td>
                         <td className="p-3">{assignee?.name || "-"}</td>
-                        <td className="p-3">{project.createdAt ? format(new Date(project.createdAt), "MMM d, yyyy") : "-"}</td>
+                        <td className="p-3">{project.createdAt ? formatDate(new Date(project.createdAt), "MMM d, yyyy") : "-"}</td>
                         <td className="p-3">
                           <div className="flex gap-1">
                             <Button variant="ghost" size="icon" onClick={() => { setEditingProject(project); setIsDialogOpen(true); }}>

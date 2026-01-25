@@ -29,18 +29,19 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 
 ## Key Features
 1. **Dashboard** - Overview with stats, urgent issues, department breakdown, project phases
-2. **Issues (Old Implementation)** - Track system issues with priority, status, department, root cause linking
-3. **Root Causes** - Identify recurring issues with occurrence tracking and preventive measures
+2. **Issues (Old Implementation)** - Track system issues with priority, status, department; List view and Kanban board with drag-and-drop
+3. **Root Cause Analysis** - Automatic analytics dashboard that analyzes issues to identify patterns by category, department, reporter, and recurring keywords
 4. **Projects (New Implementation)** - Kanban board with drag-and-drop (Trello-style) and 7 phases
 5. **Reports** - Analytics charts with Excel/CSV export for issues and projects
 6. **Settings** - Department, team member management, and theme customization
 7. **Theme System** - Light/dark mode with 6 accent color themes (Blue, Green, Purple, Orange, Rose, Teal)
+8. **Export** - Excel (.xlsx) and CSV (.csv) export available on Issues, Projects, and Reports pages
 
 ## Routes
 - `/` - Landing page (unauthenticated) or Dashboard (authenticated)
-- `/issues` - Issues list with filtering, CRUD operations, and export
+- `/issues` - Issues list and Kanban board with drag-and-drop, filtering, CRUD operations, and export
 - `/projects` - Project Kanban board and list view with drag-and-drop
-- `/root-causes` - Root cause analysis tracking
+- `/root-causes` - Automatic root cause analysis dashboard (analyzes issues to identify patterns)
 - `/reports` - Analytics and reports with export
 - `/settings` - Department, team member, and appearance configuration
 
