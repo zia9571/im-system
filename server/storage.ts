@@ -1,183 +1,173 @@
-import { type User, type InsertUser, type Task, type InsertTask } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { 
+  departments, teamMembers, issues, projects, rootCauses,
+  type Department, type InsertDepartment,
+  type TeamMember, type InsertTeamMember,
+  type Issue, type InsertIssue,
+  type Project, type InsertProject,
+  type RootCause, type InsertRootCause,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  
-  getAllTasks(): Promise<Task[]>;
-  getTask(id: string): Promise<Task | undefined>;
-  createTask(task: InsertTask): Promise<Task>;
-  updateTask(id: string, updates: Partial<InsertTask & { completedAt?: string }>): Promise<Task | undefined>;
-  deleteTask(id: string): Promise<boolean>;
+  getDepartments(): Promise<Department[]>;
+  getDepartment(id: number): Promise<Department | undefined>;
+  createDepartment(data: InsertDepartment): Promise<Department>;
+  updateDepartment(id: number, data: Partial<InsertDepartment>): Promise<Department | undefined>;
+  deleteDepartment(id: number): Promise<boolean>;
+
+  getTeamMembers(): Promise<TeamMember[]>;
+  getTeamMember(id: number): Promise<TeamMember | undefined>;
+  createTeamMember(data: InsertTeamMember): Promise<TeamMember>;
+  updateTeamMember(id: number, data: Partial<InsertTeamMember>): Promise<TeamMember | undefined>;
+  deleteTeamMember(id: number): Promise<boolean>;
+
+  getIssues(): Promise<Issue[]>;
+  getIssue(id: number): Promise<Issue | undefined>;
+  createIssue(data: InsertIssue): Promise<Issue>;
+  updateIssue(id: number, data: Partial<InsertIssue>): Promise<Issue | undefined>;
+  deleteIssue(id: number): Promise<boolean>;
+
+  getProjects(): Promise<Project[]>;
+  getProject(id: number): Promise<Project | undefined>;
+  createProject(data: InsertProject): Promise<Project>;
+  updateProject(id: number, data: Partial<InsertProject>): Promise<Project | undefined>;
+  deleteProject(id: number): Promise<boolean>;
+
+  getRootCauses(): Promise<RootCause[]>;
+  getRootCause(id: number): Promise<RootCause | undefined>;
+  createRootCause(data: InsertRootCause): Promise<RootCause>;
+  updateRootCause(id: number, data: Partial<InsertRootCause>): Promise<RootCause | undefined>;
+  deleteRootCause(id: number): Promise<boolean>;
+  incrementRootCauseCount(id: number): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private tasks: Map<string, Task>;
-
-  constructor() {
-    this.users = new Map();
-    this.tasks = new Map();
-    this.seedTasks();
+export class DatabaseStorage implements IStorage {
+  async getDepartments(): Promise<Department[]> {
+    return await db.select().from(departments).orderBy(departments.name);
   }
 
-  private seedTasks() {
-    const now = new Date();
-    const seedData: Array<Omit<Task, "id" | "createdAt">> = [
-      {
-        title: "Design System Implementation",
-        description: "Create a comprehensive design system with reusable components, color tokens, and typography scales.",
-        status: "in_progress",
-        priority: "high",
-        category: "design",
-        assignee: "Sarah Chen",
-        dueDate: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 40,
-        tags: ["design", "ui", "components"],
-      },
-      {
-        title: "API Integration Testing",
-        description: "Write comprehensive integration tests for all API endpoints and ensure proper error handling.",
-        status: "under_review",
-        priority: "medium",
-        category: "development",
-        assignee: "Alex Johnson",
-        dueDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 24,
-        tags: ["testing", "api", "backend"],
-      },
-      {
-        title: "User Onboarding Flow",
-        description: "Design and implement a smooth onboarding experience for new users.",
-        status: "new",
-        priority: "urgent",
-        category: "development",
-        assignee: "Maria Garcia",
-        dueDate: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 32,
-        tags: ["ux", "onboarding", "frontend"],
-      },
-      {
-        title: "Performance Optimization",
-        description: "Analyze and optimize application performance, focusing on load times and memory usage.",
-        status: "completed",
-        priority: "high",
-        category: "development",
-        assignee: "David Kim",
-        dueDate: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 20,
-        completedAt: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-        tags: ["performance", "optimization"],
-      },
-      {
-        title: "Marketing Campaign Launch",
-        description: "Prepare and launch the Q1 marketing campaign across all channels.",
-        status: "on_hold",
-        priority: "medium",
-        category: "marketing",
-        assignee: "Emma Wilson",
-        dueDate: new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 60,
-        tags: ["marketing", "campaign"],
-      },
-      {
-        title: "Customer Support Training",
-        description: "Create training materials and conduct sessions for the support team on new features.",
-        status: "in_progress",
-        priority: "low",
-        category: "support",
-        assignee: "James Brown",
-        dueDate: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 16,
-        tags: ["training", "support"],
-      },
-      {
-        title: "Market Research Analysis",
-        description: "Conduct comprehensive market research and compile findings into actionable insights.",
-        status: "new",
-        priority: "medium",
-        category: "research",
-        assignee: "Lisa Anderson",
-        dueDate: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 30,
-        tags: ["research", "analysis"],
-      },
-      {
-        title: "Security Audit",
-        description: "Perform a thorough security audit of the application and document vulnerabilities.",
-        status: "new",
-        priority: "urgent",
-        category: "development",
-        assignee: "Alex Johnson",
-        dueDate: new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-        estimatedHours: 24,
-        tags: ["security", "audit"],
-      },
-    ];
-
-    seedData.forEach((taskData, index) => {
-      const id = randomUUID();
-      const createdAt = new Date(now.getTime() - (index + 1) * 24 * 60 * 60 * 1000).toISOString();
-      this.tasks.set(id, { ...taskData, id, createdAt } as Task);
-    });
+  async getDepartment(id: number): Promise<Department | undefined> {
+    const [dept] = await db.select().from(departments).where(eq(departments.id, id));
+    return dept;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async createDepartment(data: InsertDepartment): Promise<Department> {
+    const [dept] = await db.insert(departments).values(data).returning();
+    return dept;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async updateDepartment(id: number, data: Partial<InsertDepartment>): Promise<Department | undefined> {
+    const [dept] = await db.update(departments).set(data).where(eq(departments.id, id)).returning();
+    return dept;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async deleteDepartment(id: number): Promise<boolean> {
+    const result = await db.delete(departments).where(eq(departments.id, id)).returning();
+    return result.length > 0;
   }
 
-  async getAllTasks(): Promise<Task[]> {
-    return Array.from(this.tasks.values());
+  async getTeamMembers(): Promise<TeamMember[]> {
+    return await db.select().from(teamMembers).orderBy(teamMembers.name);
   }
 
-  async getTask(id: string): Promise<Task | undefined> {
-    return this.tasks.get(id);
+  async getTeamMember(id: number): Promise<TeamMember | undefined> {
+    const [member] = await db.select().from(teamMembers).where(eq(teamMembers.id, id));
+    return member;
   }
 
-  async createTask(insertTask: InsertTask): Promise<Task> {
-    const id = randomUUID();
-    const now = new Date().toISOString();
-    const task: Task = {
-      ...insertTask,
-      id,
-      createdAt: now,
-      description: insertTask.description || "",
-      tags: insertTask.tags || [],
-    };
-    this.tasks.set(id, task);
-    return task;
+  async createTeamMember(data: InsertTeamMember): Promise<TeamMember> {
+    const [member] = await db.insert(teamMembers).values(data).returning();
+    return member;
   }
 
-  async updateTask(id: string, updates: Partial<InsertTask & { completedAt?: string }>): Promise<Task | undefined> {
-    const existing = this.tasks.get(id);
-    if (!existing) return undefined;
-
-    const updated: Task = {
-      ...existing,
-      ...updates,
-    };
-    this.tasks.set(id, updated);
-    return updated;
+  async updateTeamMember(id: number, data: Partial<InsertTeamMember>): Promise<TeamMember | undefined> {
+    const [member] = await db.update(teamMembers).set(data).where(eq(teamMembers.id, id)).returning();
+    return member;
   }
 
-  async deleteTask(id: string): Promise<boolean> {
-    return this.tasks.delete(id);
+  async deleteTeamMember(id: number): Promise<boolean> {
+    const result = await db.delete(teamMembers).where(eq(teamMembers.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getIssues(): Promise<Issue[]> {
+    return await db.select().from(issues).orderBy(desc(issues.createdAt));
+  }
+
+  async getIssue(id: number): Promise<Issue | undefined> {
+    const [issue] = await db.select().from(issues).where(eq(issues.id, id));
+    return issue;
+  }
+
+  async createIssue(data: InsertIssue): Promise<Issue> {
+    const [issue] = await db.insert(issues).values(data).returning();
+    return issue;
+  }
+
+  async updateIssue(id: number, data: Partial<InsertIssue>): Promise<Issue | undefined> {
+    const [issue] = await db.update(issues).set(data).where(eq(issues.id, id)).returning();
+    return issue;
+  }
+
+  async deleteIssue(id: number): Promise<boolean> {
+    const result = await db.delete(issues).where(eq(issues.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getProjects(): Promise<Project[]> {
+    return await db.select().from(projects).orderBy(desc(projects.createdAt));
+  }
+
+  async getProject(id: number): Promise<Project | undefined> {
+    const [project] = await db.select().from(projects).where(eq(projects.id, id));
+    return project;
+  }
+
+  async createProject(data: InsertProject): Promise<Project> {
+    const [project] = await db.insert(projects).values(data).returning();
+    return project;
+  }
+
+  async updateProject(id: number, data: Partial<InsertProject>): Promise<Project | undefined> {
+    const [project] = await db.update(projects).set(data).where(eq(projects.id, id)).returning();
+    return project;
+  }
+
+  async deleteProject(id: number): Promise<boolean> {
+    const result = await db.delete(projects).where(eq(projects.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getRootCauses(): Promise<RootCause[]> {
+    return await db.select().from(rootCauses).orderBy(desc(rootCauses.occurrenceCount));
+  }
+
+  async getRootCause(id: number): Promise<RootCause | undefined> {
+    const [rc] = await db.select().from(rootCauses).where(eq(rootCauses.id, id));
+    return rc;
+  }
+
+  async createRootCause(data: InsertRootCause): Promise<RootCause> {
+    const [rc] = await db.insert(rootCauses).values(data).returning();
+    return rc;
+  }
+
+  async updateRootCause(id: number, data: Partial<InsertRootCause>): Promise<RootCause | undefined> {
+    const [rc] = await db.update(rootCauses).set(data).where(eq(rootCauses.id, id)).returning();
+    return rc;
+  }
+
+  async deleteRootCause(id: number): Promise<boolean> {
+    const result = await db.delete(rootCauses).where(eq(rootCauses.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async incrementRootCauseCount(id: number): Promise<void> {
+    await db.update(rootCauses)
+      .set({ occurrenceCount: sql`${rootCauses.occurrenceCount} + 1` })
+      .where(eq(rootCauses.id, id));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

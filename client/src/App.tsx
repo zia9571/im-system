@@ -1,45 +1,28 @@
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import type { Task } from "@shared/schema";
-import NotFound from "@/pages/not-found";
+import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { LogOut } from "lucide-react";
+
 import Dashboard from "@/pages/dashboard";
-import Tasks from "@/pages/tasks";
-import CalendarPage from "@/pages/calendar";
-import Team from "@/pages/team";
+import Issues from "@/pages/issues";
+import Projects from "@/pages/projects";
+import RootCauses from "@/pages/root-causes";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import Landing from "@/pages/landing";
+import NotFound from "@/pages/not-found";
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/tasks" component={Tasks} />
-      <Route path="/calendar" component={CalendarPage} />
-      <Route path="/team" component={Team} />
-      <Route path="/reports" component={Reports} />
-      <Route path="/settings" component={Settings} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
-function AppLayout() {
-  const { data: tasks = [] } = useQuery<Task[]>({
-    queryKey: ["/api/tasks"],
-  });
-
-  const taskCounts = {
-    total: tasks.length,
-    inProgress: tasks.filter((t) => t.status === "in_progress").length,
-    completed: tasks.filter((t) => t.status === "completed").length,
-    urgent: tasks.filter((t) => t.priority === "urgent" && t.status !== "completed").length,
-  };
+function AuthenticatedApp() {
+  const { user, logout, isLoggingOut } = useAuth();
 
   const style = {
     "--sidebar-width": "16rem",
@@ -48,15 +31,47 @@ function AppLayout() {
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
-      <div className="flex min-h-screen w-full">
-        <AppSidebar taskCounts={taskCounts} />
-        <div className="flex flex-col flex-1 min-w-0">
-          <header className="flex items-center justify-between gap-2 p-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+      <div className="flex h-screen w-full">
+        <AppSidebar />
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <header className="flex items-center justify-between p-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
-            <ThemeToggle />
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
+              {user && (
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user.profileImageUrl || ""} alt={user.firstName || "User"} />
+                    <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                      {(user.firstName?.[0] || "") + (user.lastName?.[0] || "")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm font-medium hidden md:inline" data-testid="text-user-name">
+                    {user.firstName} {user.lastName}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => logout()}
+                    disabled={isLoggingOut}
+                    data-testid="button-logout"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
           </header>
-          <main className="flex-1 overflow-y-auto">
-            <Router />
+          <main className="flex-1 overflow-auto bg-muted/30">
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/issues" component={Issues} />
+              <Route path="/projects" component={Projects} />
+              <Route path="/root-causes" component={RootCauses} />
+              <Route path="/reports" component={Reports} />
+              <Route path="/settings" component={Settings} />
+              <Route component={NotFound} />
+            </Switch>
           </main>
         </div>
       </div>
@@ -64,14 +79,34 @@ function AppLayout() {
   );
 }
 
+function Router() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Landing />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <AppLayout />
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Router />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 
