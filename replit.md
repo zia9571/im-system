@@ -110,6 +110,11 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 The project runs with `npm run dev` which starts both the Express backend and Vite frontend on port 5000.
 
 ## Recent Changes
+- January 25, 2026: UI Updates:
+  - Changed font to Yurei (CDNFonts)
+  - Simplified landing page with custom mascot illustration
+  - Removed I&M System logo from landing page nav and sidebar header
+  - Fixed issue/project creation forms using controlled Select components
 - January 25, 2026: Added features:
   - Excel export functionality alongside CSV using xlsx library
   - Trello-style drag-and-drop for Kanban board using @dnd-kit

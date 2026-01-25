@@ -1,18 +1,11 @@
 import { Button } from "@/components/ui/button";
-import { Settings } from "lucide-react";
-import teamIllustration from "../assets/images/team-illustration.png";
+import luckyCharacter from "@assets/image_1769345773379.png";
 
 export default function Landing() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
       <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <Settings className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-xl">I&M System</span>
-          </div>
+        <div className="container mx-auto px-6 py-4 flex items-center justify-end">
           <Button asChild data-testid="button-login">
             <a href="/api/login">Sign In</a>
           </Button>
@@ -37,9 +30,9 @@ export default function Landing() {
             </div>
             <div className="flex-1 flex justify-center">
               <img 
-                src={teamIllustration} 
-                alt="Team collaboration" 
-                className="w-full max-w-md rounded-lg"
+                src={luckyCharacter} 
+                alt="Lucky character" 
+                className="w-full max-w-md"
                 data-testid="img-hero-illustration"
               />
             </div>
