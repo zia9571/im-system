@@ -42,7 +42,7 @@ export default function Landing() {
 
       <footer className="border-t py-4 shrink-0">
         <div className="container mx-auto px-6 text-center text-sm text-muted-foreground">
-          <p>Implementation & Maintenance System</p>
+          <p>Designed and built by Zasha</p>
         </div>
       </footer>
     </div>
