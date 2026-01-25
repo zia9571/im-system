@@ -42,7 +42,7 @@ export default function Landing() {
 
       <footer className="border-t py-4 shrink-0" style={{ backgroundColor: '#fefefe' }}>
         <div className="container mx-auto px-6 text-center text-sm text-gray-500">
-          <p>Designed and built by Zasha. All rights reserved &copy; 2025</p>
+          <p>Designed and built by Zasha. All rights reserved &copy; 2026</p>
         </div>
       </footer>
     </div>
