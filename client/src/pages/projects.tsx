@@ -148,6 +148,12 @@ export default function Projects() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
   const [activeProject, setActiveProject] = useState<Project | null>(null);
+  
+  // Form state for controlled Select components
+  const [formDepartment, setFormDepartment] = useState<string>("");
+  const [formPriority, setFormPriority] = useState<string>("medium");
+  const [formPhase, setFormPhase] = useState<string>("system_gathering");
+  const [formAssignee, setFormAssignee] = useState<string>("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -245,17 +251,35 @@ export default function Projects() {
     toast({ title: `Projects exported to ${format.toUpperCase()}` });
   };
 
+  const resetFormState = () => {
+    setFormDepartment("");
+    setFormPriority("medium");
+    setFormPhase("system_gathering");
+    setFormAssignee("");
+  };
+
+  const initFormState = (project: Project | null) => {
+    if (project) {
+      setFormDepartment(project.departmentId?.toString() || "");
+      setFormPriority(project.priority || "medium");
+      setFormPhase(project.phase || "system_gathering");
+      setFormAssignee(project.assigneeId?.toString() || "");
+    } else {
+      resetFormState();
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const data = {
       title: formData.get("title") as string,
       description: formData.get("description") as string,
-      departmentId: parseInt(formData.get("departmentId") as string) || null,
-      priority: formData.get("priority") as string,
-      phase: formData.get("phase") as string,
+      departmentId: formDepartment ? parseInt(formDepartment) : null,
+      priority: formPriority,
+      phase: formPhase,
       requestedBy: formData.get("requestedBy") as string,
-      assigneeId: parseInt(formData.get("assigneeId") as string) || null,
+      assigneeId: formAssignee ? parseInt(formAssignee) : null,
       requirements: formData.get("requirements") as string,
       estimatedHours: parseInt(formData.get("estimatedHours") as string) || 1,
     };
@@ -316,9 +340,12 @@ export default function Projects() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setEditingProject(null); }}>
+          <Dialog open={isDialogOpen} onOpenChange={(open) => { 
+            setIsDialogOpen(open); 
+            if (!open) { setEditingProject(null); resetFormState(); }
+          }}>
             <DialogTrigger asChild>
-              <Button data-testid="button-create-project">
+              <Button data-testid="button-create-project" onClick={() => initFormState(null)}>
                 <Plus className="h-4 w-4 mr-2" /> New Project
               </Button>
             </DialogTrigger>
@@ -338,7 +365,7 @@ export default function Projects() {
                   </div>
                   <div>
                     <Label htmlFor="departmentId">Department</Label>
-                    <Select name="departmentId" defaultValue={editingProject?.departmentId?.toString() || ""}>
+                    <Select value={formDepartment} onValueChange={setFormDepartment}>
                       <SelectTrigger data-testid="select-project-department">
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
@@ -351,7 +378,7 @@ export default function Projects() {
                   </div>
                   <div>
                     <Label htmlFor="phase">Phase</Label>
-                    <Select name="phase" defaultValue={editingProject?.phase || "system_gathering"}>
+                    <Select value={formPhase} onValueChange={setFormPhase}>
                       <SelectTrigger data-testid="select-project-phase">
                         <SelectValue />
                       </SelectTrigger>
@@ -364,7 +391,7 @@ export default function Projects() {
                   </div>
                   <div>
                     <Label htmlFor="priority">Priority</Label>
-                    <Select name="priority" defaultValue={editingProject?.priority || "medium"}>
+                    <Select value={formPriority} onValueChange={setFormPriority}>
                       <SelectTrigger data-testid="select-project-priority">
                         <SelectValue />
                       </SelectTrigger>
@@ -382,7 +409,7 @@ export default function Projects() {
                   </div>
                   <div>
                     <Label htmlFor="assigneeId">Assignee</Label>
-                    <Select name="assigneeId" defaultValue={editingProject?.assigneeId?.toString() || ""}>
+                    <Select value={formAssignee} onValueChange={setFormAssignee}>
                       <SelectTrigger data-testid="select-project-assignee">
                         <SelectValue placeholder="Select assignee" />
                       </SelectTrigger>
@@ -430,7 +457,7 @@ export default function Projects() {
                 phase={phase}
                 projects={getProjectsByPhase(phase.id)}
                 departments={departments}
-                onEdit={(project) => { setEditingProject(project); setIsDialogOpen(true); }}
+                onEdit={(project) => { setEditingProject(project); initFormState(project); setIsDialogOpen(true); }}
               />
             ))}
           </div>
@@ -483,7 +510,7 @@ export default function Projects() {
                         <td className="p-3">{project.createdAt ? formatDate(new Date(project.createdAt), "MMM d, yyyy") : "-"}</td>
                         <td className="p-3">
                           <div className="flex gap-1">
-                            <Button variant="ghost" size="icon" onClick={() => { setEditingProject(project); setIsDialogOpen(true); }}>
+                            <Button variant="ghost" size="icon" onClick={() => { setEditingProject(project); initFormState(project); setIsDialogOpen(true); }}>
                               <Edit className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(project.id)}>

@@ -156,6 +156,13 @@ export default function Issues() {
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [activeIssue, setActiveIssue] = useState<Issue | null>(null);
+  
+  // Form state for controlled Select components
+  const [formDepartment, setFormDepartment] = useState<string>("");
+  const [formPriority, setFormPriority] = useState<string>("medium");
+  const [formStatus, setFormStatus] = useState<string>("open");
+  const [formAssignee, setFormAssignee] = useState<string>("");
+  const [formRootCause, setFormRootCause] = useState<string>("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -263,18 +270,38 @@ export default function Issues() {
     toast({ title: `Issues exported to ${exportFormat.toUpperCase()}` });
   };
 
+  const resetFormState = () => {
+    setFormDepartment("");
+    setFormPriority("medium");
+    setFormStatus("open");
+    setFormAssignee("");
+    setFormRootCause("");
+  };
+
+  const initFormState = (issue: Issue | null) => {
+    if (issue) {
+      setFormDepartment(issue.departmentId?.toString() || "");
+      setFormPriority(issue.priority || "medium");
+      setFormStatus(issue.status || "open");
+      setFormAssignee(issue.assigneeId?.toString() || "");
+      setFormRootCause(issue.rootCauseId?.toString() || "");
+    } else {
+      resetFormState();
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const data = {
       title: formData.get("title") as string,
       description: formData.get("description") as string,
-      departmentId: parseInt(formData.get("departmentId") as string) || null,
-      priority: formData.get("priority") as string,
-      status: formData.get("status") as string,
+      departmentId: formDepartment ? parseInt(formDepartment) : null,
+      priority: formPriority,
+      status: formStatus,
       reportedBy: formData.get("reportedBy") as string,
-      assigneeId: parseInt(formData.get("assigneeId") as string) || null,
-      rootCauseId: parseInt(formData.get("rootCauseId") as string) || null,
+      assigneeId: formAssignee ? parseInt(formAssignee) : null,
+      rootCauseId: formRootCause ? parseInt(formRootCause) : null,
       category: formData.get("category") as string,
       resolution: formData.get("resolution") as string,
     };
@@ -313,7 +340,7 @@ export default function Issues() {
               status={status}
               issues={statusIssues}
               departments={departments}
-              onEdit={(issue) => { setEditingIssue(issue); setIsDialogOpen(true); }}
+              onEdit={(issue) => { setEditingIssue(issue); initFormState(issue); setIsDialogOpen(true); }}
             />
           );
         })}
@@ -380,7 +407,7 @@ export default function Issues() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => { setEditingIssue(issue); setIsDialogOpen(true); }}
+                        onClick={() => { setEditingIssue(issue); initFormState(issue); setIsDialogOpen(true); }}
                         data-testid={`button-edit-issue-${issue.id}`}
                       >
                         <Edit className="h-4 w-4" />
@@ -439,9 +466,12 @@ export default function Issues() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setEditingIssue(null); }}>
+          <Dialog open={isDialogOpen} onOpenChange={(open) => { 
+            setIsDialogOpen(open); 
+            if (!open) { setEditingIssue(null); resetFormState(); }
+          }}>
             <DialogTrigger asChild>
-              <Button data-testid="button-create-issue">
+              <Button data-testid="button-create-issue" onClick={() => initFormState(null)}>
                 <Plus className="h-4 w-4 mr-2" /> New Issue
               </Button>
             </DialogTrigger>
@@ -461,7 +491,7 @@ export default function Issues() {
                   </div>
                   <div>
                     <Label htmlFor="departmentId">Department</Label>
-                    <Select name="departmentId" defaultValue={editingIssue?.departmentId?.toString() || ""}>
+                    <Select value={formDepartment} onValueChange={setFormDepartment}>
                       <SelectTrigger data-testid="select-issue-department">
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
@@ -474,7 +504,7 @@ export default function Issues() {
                   </div>
                   <div>
                     <Label htmlFor="priority">Priority</Label>
-                    <Select name="priority" defaultValue={editingIssue?.priority || "medium"}>
+                    <Select value={formPriority} onValueChange={setFormPriority}>
                       <SelectTrigger data-testid="select-issue-priority">
                         <SelectValue />
                       </SelectTrigger>
@@ -488,7 +518,7 @@ export default function Issues() {
                   </div>
                   <div>
                     <Label htmlFor="status">Status</Label>
-                    <Select name="status" defaultValue={editingIssue?.status || "open"}>
+                    <Select value={formStatus} onValueChange={setFormStatus}>
                       <SelectTrigger data-testid="select-issue-status">
                         <SelectValue />
                       </SelectTrigger>
@@ -506,7 +536,7 @@ export default function Issues() {
                   </div>
                   <div>
                     <Label htmlFor="assigneeId">Assignee</Label>
-                    <Select name="assigneeId" defaultValue={editingIssue?.assigneeId?.toString() || ""}>
+                    <Select value={formAssignee} onValueChange={setFormAssignee}>
                       <SelectTrigger data-testid="select-issue-assignee">
                         <SelectValue placeholder="Select assignee" />
                       </SelectTrigger>
@@ -519,7 +549,7 @@ export default function Issues() {
                   </div>
                   <div>
                     <Label htmlFor="rootCauseId">Root Cause (if identified)</Label>
-                    <Select name="rootCauseId" defaultValue={editingIssue?.rootCauseId?.toString() || ""}>
+                    <Select value={formRootCause} onValueChange={setFormRootCause}>
                       <SelectTrigger data-testid="select-issue-root-cause">
                         <SelectValue placeholder="Select root cause" />
                       </SelectTrigger>

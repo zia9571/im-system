@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Settings, Bug, Rocket, BarChart3, Shield, Users } from "lucide-react";
+import { Settings } from "lucide-react";
+import teamIllustration from "../assets/images/team-illustration.png";
 
 export default function Landing() {
   return (
@@ -20,97 +20,29 @@ export default function Landing() {
       </nav>
 
       <main className="pt-24">
-        <section className="container mx-auto px-6 py-20">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-              Implementation & Maintenance
-              <span className="text-primary block mt-2">Management System</span>
-            </h1>
-            <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Track system issues, analyze root causes, and manage new implementations 
-              with the Technology Go-Live workflow. Built for modern development teams.
-            </p>
-            <div className="flex flex-wrap justify-center gap-4">
+        <section className="container mx-auto px-6 py-16 md:py-24">
+          <div className="flex flex-col md:flex-row items-center gap-12 max-w-5xl mx-auto">
+            <div className="flex-1 text-center md:text-left">
+              <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
+                Implementation & Maintenance
+                <span className="text-primary block mt-2">Made Simple</span>
+              </h1>
+              <p className="text-lg text-muted-foreground mb-8 max-w-lg">
+                Track issues, manage projects, and analyze root causes all in one place. 
+                Built for teams who want to get things done.
+              </p>
               <Button size="lg" asChild data-testid="button-get-started">
                 <a href="/api/login">Get Started</a>
               </Button>
             </div>
-          </div>
-        </section>
-
-        <section className="container mx-auto px-6 py-16">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="hover-elevate">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 rounded-lg bg-red-500/10 flex items-center justify-center mb-4">
-                  <Bug className="h-6 w-6 text-red-500" />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Issue Tracking</h3>
-                <p className="text-muted-foreground text-sm">
-                  Log and track system issues from all departments including CED, Leasing, Projects, Finance, and Community.
-                </p>
-              </CardContent>
-            </Card>
-            
-            <Card className="hover-elevate">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 rounded-lg bg-orange-500/10 flex items-center justify-center mb-4">
-                  <Shield className="h-6 w-6 text-orange-500" />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Root Cause Analysis</h3>
-                <p className="text-muted-foreground text-sm">
-                  Identify recurring issues and their root causes to eliminate problems and maintain system health.
-                </p>
-              </CardContent>
-            </Card>
-            
-            <Card className="hover-elevate">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 rounded-lg bg-blue-500/10 flex items-center justify-center mb-4">
-                  <Rocket className="h-6 w-6 text-blue-500" />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">New Implementations</h3>
-                <p className="text-muted-foreground text-sm">
-                  Follow the Technology Go-Live flow with Kanban board from System Gathering to Deployment.
-                </p>
-              </CardContent>
-            </Card>
-            
-            <Card className="hover-elevate">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 rounded-lg bg-green-500/10 flex items-center justify-center mb-4">
-                  <BarChart3 className="h-6 w-6 text-green-500" />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Analytics & Reports</h3>
-                <p className="text-muted-foreground text-sm">
-                  Dynamic reports with Excel export to share progress with stakeholders and senior management.
-                </p>
-              </CardContent>
-            </Card>
-            
-            <Card className="hover-elevate">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 rounded-lg bg-purple-500/10 flex items-center justify-center mb-4">
-                  <Users className="h-6 w-6 text-purple-500" />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Team Management</h3>
-                <p className="text-muted-foreground text-sm">
-                  Manage team members, track who creates and resolves issues, and monitor workload distribution.
-                </p>
-              </CardContent>
-            </Card>
-            
-            <Card className="hover-elevate">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 rounded-lg bg-cyan-500/10 flex items-center justify-center mb-4">
-                  <Settings className="h-6 w-6 text-cyan-500" />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Customizable</h3>
-                <p className="text-muted-foreground text-sm">
-                  Add and manage departments, team members, issue categories, and more to fit your workflow.
-                </p>
-              </CardContent>
-            </Card>
+            <div className="flex-1 flex justify-center">
+              <img 
+                src={teamIllustration} 
+                alt="Team collaboration" 
+                className="w-full max-w-md rounded-lg"
+                data-testid="img-hero-illustration"
+              />
+            </div>
           </div>
         </section>
 
