@@ -5,8 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart3, PieChart, Download, FileSpreadsheet } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { exportData, type ExportFormat } from "@/lib/export";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export default function Reports() {
   const { toast } = useToast();
@@ -75,11 +77,11 @@ export default function Reports() {
 
   const maxIssues = Math.max(...issuesByDay.flatMap((d) => [d.created, d.resolved]), 1);
 
-  const handleExportIssues = () => {
+  const handleExportIssues = (exportFormat: ExportFormat) => {
     const headers = ["ID", "Title", "Department", "Status", "Priority", "Reported By", "Category", "Created At"];
     const rows = issues.map((issue) => [
       issue.id,
-      `"${issue.title.replace(/"/g, '""')}"`,
+      issue.title,
       departments.find((d) => d.id === issue.departmentId)?.name || "",
       issue.status,
       issue.priority,
@@ -88,22 +90,15 @@ export default function Reports() {
       issue.createdAt ? format(new Date(issue.createdAt), "yyyy-MM-dd") : "",
     ]);
     
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `issues-report-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Issues report exported" });
+    exportData({ filename: "issues-report", headers, rows, format: exportFormat });
+    toast({ title: `Issues report exported to ${exportFormat.toUpperCase()}` });
   };
 
-  const handleExportProjects = () => {
+  const handleExportProjects = (exportFormat: ExportFormat) => {
     const headers = ["ID", "Title", "Department", "Phase", "Priority", "Requested By", "Created At"];
     const rows = projects.map((project) => [
       project.id,
-      `"${project.title.replace(/"/g, '""')}"`,
+      project.title,
       departments.find((d) => d.id === project.departmentId)?.name || "",
       PROJECT_PHASES.find((p) => p.id === project.phase)?.name || project.phase,
       project.priority,
@@ -111,15 +106,8 @@ export default function Reports() {
       project.createdAt ? format(new Date(project.createdAt), "yyyy-MM-dd") : "",
     ]);
     
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `projects-report-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Projects report exported" });
+    exportData({ filename: "projects-report", headers, rows, format: exportFormat });
+    toast({ title: `Projects report exported to ${exportFormat.toUpperCase()}` });
   };
 
   if (isLoading) {
@@ -143,12 +131,36 @@ export default function Reports() {
           <p className="text-muted-foreground mt-1">Comprehensive analytics for issues and implementations.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExportIssues} data-testid="button-export-issues-report">
-            <FileSpreadsheet className="h-4 w-4 mr-2" /> Export Issues
-          </Button>
-          <Button variant="outline" onClick={handleExportProjects} data-testid="button-export-projects-report">
-            <Download className="h-4 w-4 mr-2" /> Export Projects
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="button-export-issues-report">
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Export Issues
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => handleExportIssues("xlsx")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportIssues("csv")}>
+                <Download className="h-4 w-4 mr-2" /> CSV (.csv)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="button-export-projects-report">
+                <Download className="h-4 w-4 mr-2" /> Export Projects
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => handleExportProjects("xlsx")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportProjects("csv")}>
+                <Download className="h-4 w-4 mr-2" /> CSV (.csv)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 

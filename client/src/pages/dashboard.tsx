@@ -63,7 +63,7 @@ export default function Dashboard() {
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold" data-testid="text-page-title">Dashboard</h1>
-        <p className="text-muted-foreground mt-1">ORO24 Implementation & Maintenance Overview</p>
+        <p className="text-muted-foreground mt-1">Implementation & Maintenance Overview</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

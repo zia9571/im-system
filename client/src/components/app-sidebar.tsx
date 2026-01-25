@@ -48,7 +48,7 @@ export function AppSidebar() {
             <Settings className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
-            <span className="font-bold text-sm" data-testid="text-app-name">ORO24</span>
+            <span className="font-bold text-sm" data-testid="text-app-name">I&M</span>
             <span className="text-xs text-muted-foreground block">I&M System</span>
           </div>
         </div>

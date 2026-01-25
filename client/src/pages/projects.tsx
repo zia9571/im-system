@@ -10,12 +10,33 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Rocket, Download, List, LayoutGrid, GripVertical, ArrowRight, Trash2, Edit } from "lucide-react";
+import { Plus, Rocket, Download, List, LayoutGrid, GripVertical, Trash2, Edit, FileSpreadsheet } from "lucide-react";
 import { format } from "date-fns";
+import { exportData, type ExportFormat } from "@/lib/export";
+import {
+  DndContext,
+  DragOverlay,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragStartEvent,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useDroppable } from "@dnd-kit/core";
 
 const priorityColors: Record<string, string> = {
   low: "bg-slate-400",
@@ -34,11 +55,104 @@ const phaseColors: Record<string, string> = {
   completed: "bg-green-500",
 };
 
+function SortableProjectCard({ project, department, onEdit }: { project: Project; department?: Department; onEdit: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: project.id.toString(),
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card
+      ref={setNodeRef}
+      style={style}
+      className="hover-elevate cursor-grab active:cursor-grabbing"
+      data-testid={`card-project-${project.id}`}
+    >
+      <CardContent className="p-3">
+        <div className="flex items-start justify-between mb-2">
+          <div {...attributes} {...listeners}>
+            <GripVertical className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onEdit}>
+            <Edit className="h-3 w-3" />
+          </Button>
+        </div>
+        <h4 className="font-medium text-sm mb-1 line-clamp-2">{project.title}</h4>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className={`w-2 h-2 rounded-full ${priorityColors[project.priority]}`} />
+          <span>{project.priority}</span>
+        </div>
+        {department && <Badge variant="outline" className="mt-2 text-xs">{department.name}</Badge>}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DroppableColumn({ phase, projects, departments, onEdit }: { 
+  phase: typeof PROJECT_PHASES[number]; 
+  projects: Project[]; 
+  departments: Department[];
+  onEdit: (project: Project) => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `column-${phase.id}`,
+    data: { type: "column", phaseId: phase.id },
+  });
+
+  return (
+    <div className="flex-shrink-0 w-72" data-testid={`kanban-column-${phase.id}`}>
+      <Card className={`h-full transition-colors ${isOver ? "ring-2 ring-primary" : ""}`}>
+        <CardHeader className="p-3">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <span className={`w-3 h-3 rounded-full ${phaseColors[phase.id]}`} />
+            {phase.name}
+            <Badge variant="secondary" className="ml-auto">{projects.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent 
+          ref={setNodeRef}
+          className={`p-2 space-y-2 min-h-[200px] transition-colors ${isOver ? "bg-primary/5" : ""}`}
+        >
+          <SortableContext items={projects.map(p => p.id.toString())} strategy={verticalListSortingStrategy}>
+            {projects.map((project) => {
+              const department = departments.find((d) => d.id === project.departmentId);
+              return (
+                <SortableProjectCard
+                  key={project.id}
+                  project={project}
+                  department={department}
+                  onEdit={() => onEdit(project)}
+                />
+              );
+            })}
+          </SortableContext>
+          {projects.length === 0 && (
+            <div className={`text-center py-8 text-muted-foreground text-sm border-2 border-dashed rounded-md ${isOver ? "border-primary bg-primary/10" : ""}`}>
+              Drop here
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function Projects() {
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
@@ -68,7 +182,6 @@ export default function Projects() {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       setEditingProject(null);
       setIsDialogOpen(false);
-      toast({ title: "Project updated successfully" });
     },
   });
 
@@ -80,15 +193,42 @@ export default function Projects() {
     },
   });
 
-  const moveToNextPhase = (project: Project) => {
-    const currentIndex = PROJECT_PHASES.findIndex((p) => p.id === project.phase);
-    if (currentIndex < PROJECT_PHASES.length - 1) {
-      const nextPhase = PROJECT_PHASES[currentIndex + 1].id;
-      updateMutation.mutate({ id: project.id, phase: nextPhase });
+  const handleDragStart = (event: DragStartEvent) => {
+    const project = projects.find(p => p.id.toString() === event.active.id);
+    setActiveProject(project || null);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveProject(null);
+
+    if (!over) return;
+
+    const projectId = parseInt(active.id as string);
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+
+    let targetPhase: string | null = null;
+
+    // Check if dropped on a column (droppable)
+    const overId = over.id as string;
+    if (overId.startsWith("column-")) {
+      targetPhase = overId.replace("column-", "");
+    } else {
+      // Dropped on another project card - get that project's phase
+      const overProject = projects.find(p => p.id.toString() === overId);
+      if (overProject) {
+        targetPhase = overProject.phase;
+      }
+    }
+
+    if (targetPhase && targetPhase !== project.phase) {
+      updateMutation.mutate({ id: project.id, phase: targetPhase });
+      toast({ title: `Moved to ${PROJECT_PHASES.find(p => p.id === targetPhase)?.name}` });
     }
   };
 
-  const handleExport = () => {
+  const handleExport = (format: ExportFormat) => {
     const headers = ["ID", "Title", "Department", "Phase", "Priority", "Requested By", "Assignee", "Created At"];
     const rows = projects.map((project) => [
       project.id,
@@ -100,16 +240,9 @@ export default function Projects() {
       teamMembers.find((m) => m.id === project.assigneeId)?.name || "",
       project.createdAt ? format(new Date(project.createdAt), "yyyy-MM-dd") : "",
     ]);
-    
-    const csvContent = [headers.join(","), ...rows.map((r) => r.map((c) => `"${c}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `projects-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Projects exported to CSV" });
+
+    exportData({ filename: "projects", headers, rows, format });
+    toast({ title: `Projects exported to ${format.toUpperCase()}` });
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -129,6 +262,7 @@ export default function Projects() {
 
     if (editingProject) {
       updateMutation.mutate({ id: editingProject.id, ...data });
+      toast({ title: "Project updated successfully" });
     } else {
       createMutation.mutate(data);
     }
@@ -154,7 +288,7 @@ export default function Projects() {
           <h1 className="text-2xl font-bold flex items-center gap-2" data-testid="text-page-title">
             <Rocket className="h-6 w-6" /> New Implementations
           </h1>
-          <p className="text-muted-foreground mt-1">Technology Go-Live workflow for new system implementations.</p>
+          <p className="text-muted-foreground mt-1">Drag and drop projects between phases to update their status.</p>
         </div>
         <div className="flex gap-2">
           <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "kanban" | "list")}>
@@ -167,9 +301,21 @@ export default function Projects() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <Button variant="outline" onClick={handleExport} data-testid="button-export-projects">
-            <Download className="h-4 w-4 mr-2" /> Export
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="button-export-projects">
+                <Download className="h-4 w-4 mr-2" /> Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => handleExport("xlsx")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("csv")}>
+                <Download className="h-4 w-4 mr-2" /> CSV (.csv)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setEditingProject(null); }}>
             <DialogTrigger asChild>
               <Button data-testid="button-create-project">
@@ -271,59 +417,37 @@ export default function Projects() {
       </div>
 
       {viewMode === "kanban" ? (
-        <div className="flex gap-4 overflow-x-auto pb-4">
-          {PROJECT_PHASES.map((phase) => {
-            const phaseProjects = getProjectsByPhase(phase.id);
-            return (
-              <div key={phase.id} className="flex-shrink-0 w-72" data-testid={`kanban-column-${phase.id}`}>
-                <Card className="h-full">
-                  <CardHeader className="p-3">
-                    <CardTitle className="text-sm flex items-center gap-2">
-                      <span className={`w-3 h-3 rounded-full ${phaseColors[phase.id]}`} />
-                      {phase.name}
-                      <Badge variant="secondary" className="ml-auto">{phaseProjects.length}</Badge>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-2 space-y-2 min-h-[200px]">
-                    {phaseProjects.map((project) => {
-                      const department = departments.find((d) => d.id === project.departmentId);
-                      return (
-                        <Card key={project.id} className="hover-elevate cursor-pointer" data-testid={`card-project-${project.id}`}>
-                          <CardContent className="p-3">
-                            <div className="flex items-start justify-between mb-2">
-                              <GripVertical className="h-4 w-4 text-muted-foreground" />
-                              <div className="flex gap-1">
-                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setEditingProject(project); setIsDialogOpen(true); }}>
-                                  <Edit className="h-3 w-3" />
-                                </Button>
-                                {phase.id !== "completed" && (
-                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => moveToNextPhase(project)}>
-                                    <ArrowRight className="h-3 w-3" />
-                                  </Button>
-                                )}
-                              </div>
-                            </div>
-                            <h4 className="font-medium text-sm mb-1 line-clamp-2">{project.title}</h4>
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              <span className={`w-2 h-2 rounded-full ${priorityColors[project.priority]}`} />
-                              <span>{project.priority}</span>
-                            </div>
-                            {department && <Badge variant="outline" className="mt-2 text-xs">{department.name}</Badge>}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                    {phaseProjects.length === 0 && (
-                      <div className="text-center py-8 text-muted-foreground text-sm">
-                        No projects
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            );
-          })}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="flex gap-4 overflow-x-auto pb-4">
+            {PROJECT_PHASES.map((phase) => (
+              <DroppableColumn
+                key={phase.id}
+                phase={phase}
+                projects={getProjectsByPhase(phase.id)}
+                departments={departments}
+                onEdit={(project) => { setEditingProject(project); setIsDialogOpen(true); }}
+              />
+            ))}
+          </div>
+          <DragOverlay>
+            {activeProject && (
+              <Card className="w-64 opacity-90 shadow-lg">
+                <CardContent className="p-3">
+                  <h4 className="font-medium text-sm">{activeProject.title}</h4>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                    <span className={`w-2 h-2 rounded-full ${priorityColors[activeProject.priority]}`} />
+                    <span>{activeProject.priority}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </DragOverlay>
+        </DndContext>
       ) : (
         <Card>
           <CardContent className="p-0">

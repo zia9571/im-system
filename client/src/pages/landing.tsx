@@ -11,7 +11,7 @@ export default function Landing() {
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
               <Settings className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl">ORO24 I&M</span>
+            <span className="font-bold text-xl">I&M System</span>
           </div>
           <Button asChild data-testid="button-login">
             <a href="/api/login">Sign In</a>
@@ -28,7 +28,7 @@ export default function Landing() {
             </h1>
             <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
               Track system issues, analyze root causes, and manage new implementations 
-              with the Technology Go-Live workflow. Built for the ORO24 Developments team.
+              with the Technology Go-Live workflow. Built for modern development teams.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Button size="lg" asChild data-testid="button-get-started">
@@ -116,7 +116,7 @@ export default function Landing() {
 
         <footer className="border-t py-8">
           <div className="container mx-auto px-6 text-center text-sm text-muted-foreground">
-            <p>ORO24 Developments - Implementation & Maintenance System</p>
+            <p>Implementation & Maintenance System</p>
           </div>
         </footer>
       </main>

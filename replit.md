@@ -1,9 +1,9 @@
-# ORO24 I&M System - Implementation & Maintenance
+# I&M System - Implementation & Maintenance
 
 ## Overview
-ORO24 I&M System is a comprehensive Implementation & Maintenance tracking system for ORO24 Developments. It provides two main modules:
+I&M System is a comprehensive Implementation & Maintenance tracking system. It provides two main modules:
 1. **Old Implementation** - Track system issues from departments with root cause analysis to identify and eliminate recurring problems
-2. **New Implementation** - Manage new projects following the Technology Go-Live workflow with Kanban board visualization
+2. **New Implementation** - Manage new projects following the Technology Go-Live workflow with Kanban board visualization featuring Trello-style drag-and-drop
 
 ## Project Architecture
 
@@ -14,6 +14,8 @@ ORO24 I&M System is a comprehensive Implementation & Maintenance tracking system
 - **Shadcn UI** components with Tailwind CSS
 - **date-fns** for date manipulation
 - **Replit Auth** for user authentication
+- **@dnd-kit** for drag-and-drop functionality
+- **xlsx** for Excel export
 
 ### Backend (server/)
 - **Express.js** REST API
@@ -29,17 +31,18 @@ ORO24 I&M System is a comprehensive Implementation & Maintenance tracking system
 1. **Dashboard** - Overview with stats, urgent issues, department breakdown, project phases
 2. **Issues (Old Implementation)** - Track system issues with priority, status, department, root cause linking
 3. **Root Causes** - Identify recurring issues with occurrence tracking and preventive measures
-4. **Projects (New Implementation)** - Kanban board with 7 phases: System Gathering → Development → Testing & Security → Deployment → Requirements Review → Stakeholder Notification → Completed
-5. **Reports** - Analytics charts with CSV export for issues and projects
-6. **Settings** - Department and team member management
+4. **Projects (New Implementation)** - Kanban board with drag-and-drop (Trello-style) and 7 phases
+5. **Reports** - Analytics charts with Excel/CSV export for issues and projects
+6. **Settings** - Department, team member management, and theme customization
+7. **Theme System** - Light/dark mode with 6 accent color themes (Blue, Green, Purple, Orange, Rose, Teal)
 
 ## Routes
 - `/` - Landing page (unauthenticated) or Dashboard (authenticated)
 - `/issues` - Issues list with filtering, CRUD operations, and export
-- `/projects` - Project Kanban board and list view
+- `/projects` - Project Kanban board and list view with drag-and-drop
 - `/root-causes` - Root cause analysis tracking
 - `/reports` - Analytics and reports with export
-- `/settings` - Department and team member configuration
+- `/settings` - Department, team member, and appearance configuration
 
 ## API Endpoints
 
@@ -106,12 +109,9 @@ ORO24 I&M System is a comprehensive Implementation & Maintenance tracking system
 The project runs with `npm run dev` which starts both the Express backend and Vite frontend on port 5000.
 
 ## Recent Changes
-- January 25, 2026: Complete rebuild as ORO24 I&M System with:
-  - Two-module structure (Old Implementation + New Implementation)
-  - PostgreSQL database with Drizzle ORM
-  - Replit Auth integration
-  - Issues tracking with root cause analysis
-  - Project Kanban board with 7-phase Go-Live workflow
-  - Department and team member management
-  - Reports with CSV export
-  - Dark/light theme support
+- January 25, 2026: Added features:
+  - Excel export functionality alongside CSV using xlsx library
+  - Trello-style drag-and-drop for Kanban board using @dnd-kit
+  - Color theme system with 6 accent colors
+  - Removed company branding (now generic I&M System)
+  - Theme customization in Settings page

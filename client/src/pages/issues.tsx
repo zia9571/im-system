@@ -12,8 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Bug, Search, Filter, Trash2, Edit, Download } from "lucide-react";
+import { Plus, Bug, Search, Filter, Trash2, Edit, Download, FileSpreadsheet } from "lucide-react";
 import { format } from "date-fns";
+import { exportData, type ExportFormat } from "@/lib/export";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const priorityColors: Record<string, string> = {
   low: "bg-slate-400",
@@ -89,8 +91,8 @@ export default function Issues() {
     return matchesSearch && matchesStatus && matchesDepartment;
   });
 
-  const handleExport = () => {
-    const headers = ["ID", "Title", "Department", "Status", "Priority", "Reported By", "Created At"];
+  const handleExport = (exportFormat: ExportFormat) => {
+    const headers = ["ID", "Title", "Department", "Status", "Priority", "Reported By", "Category", "Created At"];
     const rows = filteredIssues.map((issue) => [
       issue.id,
       issue.title,
@@ -98,18 +100,12 @@ export default function Issues() {
       issue.status,
       issue.priority,
       issue.reportedBy || "",
+      issue.category || "",
       issue.createdAt ? format(new Date(issue.createdAt), "yyyy-MM-dd") : "",
     ]);
     
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `issues-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Issues exported to CSV" });
+    exportData({ filename: "issues", headers, rows, format: exportFormat });
+    toast({ title: `Issues exported to ${exportFormat.toUpperCase()}` });
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -156,9 +152,21 @@ export default function Issues() {
           <p className="text-muted-foreground mt-1">Track and manage system issues from all departments.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport} data-testid="button-export-issues">
-            <Download className="h-4 w-4 mr-2" /> Export
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="button-export-issues">
+                <Download className="h-4 w-4 mr-2" /> Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => handleExport("xlsx")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport("csv")}>
+                <Download className="h-4 w-4 mr-2" /> CSV (.csv)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setEditingIssue(null); }}>
             <DialogTrigger asChild>
               <Button data-testid="button-create-issue">

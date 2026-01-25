@@ -9,11 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Settings as SettingsIcon, Building2, Users, Plus, Trash2, Edit, Palette } from "lucide-react";
+import { Settings as SettingsIcon, Building2, Users, Plus, Trash2, Edit, Palette, Sun, Moon, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useTheme, colorThemes, type ColorTheme } from "@/components/theme-provider";
 
 export default function Settings() {
   const { toast } = useToast();
+  const { theme, colorTheme, setTheme, setColorTheme } = useTheme();
   const [deptDialogOpen, setDeptDialogOpen] = useState(false);
   const [memberDialogOpen, setMemberDialogOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<Department | null>(null);
@@ -297,15 +299,81 @@ export default function Settings() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Palette className="h-4 w-4" />
+            Appearance
+          </CardTitle>
+          <CardDescription>Customize the look and feel of the application.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div>
+            <Label className="text-sm font-medium mb-3 block">Theme Mode</Label>
+            <div className="flex gap-2">
+              <Button
+                variant={theme === "light" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTheme("light")}
+                className="flex-1"
+                data-testid="button-theme-light"
+              >
+                <Sun className="h-4 w-4 mr-2" />
+                Light
+                {theme === "light" && <Check className="h-4 w-4 ml-2" />}
+              </Button>
+              <Button
+                variant={theme === "dark" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTheme("dark")}
+                className="flex-1"
+                data-testid="button-theme-dark"
+              >
+                <Moon className="h-4 w-4 mr-2" />
+                Dark
+                {theme === "dark" && <Check className="h-4 w-4 ml-2" />}
+              </Button>
+            </div>
+          </div>
+          <div>
+            <Label className="text-sm font-medium mb-3 block">Accent Color</Label>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+              {colorThemes.map((ct) => (
+                <button
+                  key={ct.id}
+                  onClick={() => {
+                    setColorTheme(ct.id);
+                    toast({ title: `Theme changed to ${ct.name}` });
+                  }}
+                  className={`flex flex-col items-center gap-2 p-3 rounded-lg border-2 transition-all hover-elevate ${
+                    colorTheme === ct.id ? "border-primary" : "border-transparent"
+                  }`}
+                  data-testid={`button-color-${ct.id}`}
+                >
+                  <div
+                    className="w-8 h-8 rounded-full shadow-sm"
+                    style={{ backgroundColor: ct.primary }}
+                  />
+                  <span className="text-xs font-medium">{ct.name}</span>
+                  {colorTheme === ct.id && (
+                    <Check className="h-3 w-3 text-primary" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <SettingsIcon className="h-4 w-4" />
             System Information
           </CardTitle>
-          <CardDescription>ORO24 Implementation & Maintenance System</CardDescription>
+          <CardDescription>Implementation & Maintenance System</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
               <span className="text-muted-foreground">Application:</span>
-              <span className="ml-2 font-medium">ORO24 I&M System</span>
+              <span className="ml-2 font-medium">I&M System</span>
             </div>
             <div>
               <span className="text-muted-foreground">Version:</span>
