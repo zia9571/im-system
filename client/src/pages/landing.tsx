@@ -3,8 +3,8 @@ import luckyCharacter from "@assets/image_1769345773379.png";
 
 export default function Landing() {
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-br from-background via-background to-primary/5 overflow-hidden">
-      <nav className="w-full bg-background/80 backdrop-blur-sm border-b shrink-0">
+    <div className="h-screen flex flex-col overflow-hidden" style={{ backgroundColor: '#fefefe' }}>
+      <nav className="w-full border-b shrink-0" style={{ backgroundColor: '#fefefe' }}>
         <div className="container mx-auto px-6 py-3 flex items-center justify-end">
           <Button asChild data-testid="button-login" className="bg-[#a8c686] hover:bg-[#95b574] text-white border-[#95b574]">
             <a href="/api/login">Sign In</a>
@@ -12,15 +12,15 @@ export default function Landing() {
         </div>
       </nav>
 
-      <main className="flex-1 flex items-center">
+      <main className="flex-1 flex items-center" style={{ backgroundColor: '#fefefe' }}>
         <section className="container mx-auto px-6">
           <div className="flex flex-col md:flex-row items-center gap-8 max-w-5xl mx-auto">
             <div className="flex-1 text-center md:text-left">
-              <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight">
+              <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight text-gray-900">
                 Implementation & Maintenance
                 <span className="text-[#a8c686] block mt-2">Made Simple</span>
               </h1>
-              <p className="text-lg text-muted-foreground mb-6 max-w-lg">
+              <p className="text-lg text-gray-600 mb-6 max-w-lg">
                 Track issues, manage projects, and analyze root causes all in one place. 
                 Built for teams who want to get things done.
               </p>
@@ -40,8 +40,8 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="border-t py-4 shrink-0">
-        <div className="container mx-auto px-6 text-center text-sm text-muted-foreground">
+      <footer className="border-t py-4 shrink-0" style={{ backgroundColor: '#fefefe' }}>
+        <div className="container mx-auto px-6 text-center text-sm text-gray-500">
           <p>Designed and built by Zasha. All rights reserved &copy; 2025</p>
         </div>
       </footer>
