@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./auth";
 import { 
   insertDepartmentSchema, insertTeamMemberSchema, 
   insertIssueSchema, insertProjectSchema, insertRootCauseSchema 
@@ -12,7 +12,7 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  await setupAuth(app);
+  setupAuth(app);
   registerAuthRoutes(app);
 
   app.get("/api/departments", async (req, res) => {
@@ -125,9 +125,9 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/issues", isAuthenticated, async (req: any, res) => {
+  app.post("/api/issues", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.session.userId;
       const parsed = insertIssueSchema.parse({ ...req.body, createdById: userId });
       const issue = await storage.createIssue(parsed);
       res.status(201).json(issue);
@@ -182,9 +182,9 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/projects", isAuthenticated, async (req: any, res) => {
+  app.post("/api/projects", isAuthenticated, async (req, res) => {
     try {
-      const userId = req.user?.claims?.sub;
+      const userId = req.session.userId;
       const parsed = insertProjectSchema.parse({ ...req.body, createdById: userId });
       const project = await storage.createProject(parsed);
       res.status(201).json(project);

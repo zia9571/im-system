@@ -13,19 +13,26 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 - **Wouter** for client-side routing
 - **Shadcn UI** components with Tailwind CSS
 - **date-fns** for date manipulation
-- **Replit Auth** for user authentication
+- **Username/password authentication** with session-based auth
 - **@dnd-kit** for drag-and-drop functionality
 - **xlsx** for Excel export
 
 ### Backend (server/)
 - **Express.js** REST API
-- **PostgreSQL** database with Drizzle ORM
+- **PostgreSQL** database with Drizzle ORM (compatible with Supabase)
 - **Zod** for request validation
-- **Session-based authentication** with Replit Auth
+- **Session-based authentication** with bcryptjs password hashing
+- **connect-pg-simple** for session storage in PostgreSQL
 
 ### Shared (shared/)
 - **TypeScript types** and **Zod schemas** shared between frontend and backend
-- Schema definitions for: departments, teamMembers, issues, rootCauses, projects
+- Schema definitions for: users, sessions, departments, teamMembers, issues, rootCauses, projects
+
+## Deployment
+- **Vercel** for hosting (frontend static files + API serverless functions)
+- **Supabase** for PostgreSQL database (free tier: 500MB)
+- See `DEPLOYMENT.md` for full deployment tutorial
+- `vercel.json` and `api/index.ts` handle Vercel serverless function setup
 
 ## Key Features
 1. **Dashboard** - Overview with stats, urgent issues, department breakdown, project phases
@@ -36,9 +43,11 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 6. **Settings** - Department, team member management, and theme customization
 7. **Theme System** - Light/dark mode with 6 accent color themes (Blue, Green, Purple, Orange, Rose, Teal)
 8. **Export** - Excel (.xlsx) and CSV (.csv) export available on Issues, Projects, and Reports pages
+9. **Authentication** - Username/password login with bcrypt hashing, sessions stored in PostgreSQL
 
 ## Routes
 - `/` - Landing page (unauthenticated) or Dashboard (authenticated)
+- `/auth` - Login/Register page
 - `/issues` - Issues list and Kanban board with drag-and-drop, filtering, CRUD operations, and export
 - `/projects` - Project Kanban board and list view with drag-and-drop
 - `/root-causes` - Automatic root cause analysis dashboard (analyzes issues to identify patterns)
@@ -46,6 +55,12 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 - `/settings` - Department, team member, and appearance configuration
 
 ## API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - Register new user (username, password, firstName, lastName)
+- `POST /api/auth/login` - Login with username/password
+- `POST /api/auth/logout` - Logout (destroy session)
+- `GET /api/auth/user` - Get current authenticated user
 
 ### Issues
 - `GET /api/issues` - Get all issues
@@ -75,12 +90,13 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 - `PATCH /api/team-members/:id` - Update a team member (authenticated)
 - `DELETE /api/team-members/:id` - Delete a team member (authenticated)
 
-### Authentication
-- `GET /api/auth/user` - Get current authenticated user
-- `GET /api/login` - Initiate login flow
-- `GET /api/logout` - Logout user
-
 ## Database Schema
+
+### users
+- id (UUID), username, password (bcrypt hash), firstName, lastName, createdAt, updatedAt
+
+### sessions
+- sid, sess (jsonb), expire
 
 ### departments
 - id, name, description, color, isActive, createdAt
@@ -106,10 +122,22 @@ I&M System is a comprehensive Implementation & Maintenance tracking system. It p
 6. Stakeholder Notification
 7. Completed
 
+## Environment Variables
+- `DATABASE_URL` - PostgreSQL connection string (Supabase or any PostgreSQL)
+- `SESSION_SECRET` - Secret for session encryption
+- `NODE_ENV` - `development` or `production`
+
 ## Running the Project
 The project runs with `npm run dev` which starts both the Express backend and Vite frontend on port 5000.
 
 ## Recent Changes
+- February 28, 2026: Deployment Migration:
+  - Replaced Replit Auth with username/password authentication (bcryptjs)
+  - Added login/register page with form UI
+  - Added Vercel deployment config (vercel.json, api/index.ts)
+  - Created DEPLOYMENT.md tutorial for Vercel + Supabase setup
+  - Removed all Replit-specific dependencies from auth flow
+  - Sessions stored in PostgreSQL via connect-pg-simple
 - January 25, 2026: UI Updates:
   - Changed font to Yurei (CDNFonts)
   - Simplified landing page with custom mascot illustration

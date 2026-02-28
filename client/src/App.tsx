@@ -8,7 +8,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 
@@ -19,6 +19,7 @@ import RootCauses from "@/pages/root-causes";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import Landing from "@/pages/landing";
+import AuthPage from "@/pages/auth-page";
 import NotFound from "@/pages/not-found";
 
 function AuthenticatedApp() {
@@ -41,13 +42,14 @@ function AuthenticatedApp() {
               {user && (
                 <div className="flex items-center gap-2">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={user.profileImageUrl || ""} alt={user.firstName || "User"} />
                     <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                      {(user.firstName?.[0] || "") + (user.lastName?.[0] || "")}
+                      {(user.firstName?.[0] || user.username?.[0] || "").toUpperCase()}
+                      {(user.lastName?.[0] || "").toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-sm font-medium hidden md:inline" data-testid="text-user-name">
-                    {user.firstName} {user.lastName}
+                    {user.firstName || user.username}
+                    {user.lastName ? ` ${user.lastName}` : ""}
                   </span>
                   <Button
                     variant="ghost"
@@ -91,7 +93,12 @@ function Router() {
   }
 
   if (!user) {
-    return <Landing />;
+    return (
+      <Switch>
+        <Route path="/auth" component={AuthPage} />
+        <Route component={Landing} />
+      </Switch>
+    );
   }
 
   return <AuthenticatedApp />;

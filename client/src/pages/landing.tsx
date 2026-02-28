@@ -1,13 +1,20 @@
 import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 import luckyCharacter from "@assets/image_1769345773379.png";
 
 export default function Landing() {
+  const [, navigate] = useLocation();
+
   return (
     <div className="h-screen flex flex-col overflow-hidden" style={{ backgroundColor: '#fefefe' }}>
       <nav className="w-full border-b shrink-0" style={{ backgroundColor: '#fefefe' }}>
         <div className="container mx-auto px-6 py-3 flex items-center justify-end">
-          <Button asChild data-testid="button-login" className="bg-[#a8c686] hover:bg-[#95b574] text-white border-[#95b574]">
-            <a href="/api/login">Sign In</a>
+          <Button
+            data-testid="button-login"
+            className="bg-[#a8c686] hover:bg-[#95b574] text-white border-[#95b574]"
+            onClick={() => navigate("/auth")}
+          >
+            Sign In
           </Button>
         </div>
       </nav>
@@ -24,8 +31,13 @@ export default function Landing() {
                 Track issues, manage projects, and analyze root causes all in one place. 
                 Built for teams who want to get things done.
               </p>
-              <Button size="lg" asChild data-testid="button-get-started" className="bg-[#a8c686] hover:bg-[#95b574] text-white border-[#95b574]">
-                <a href="/api/login">Get Started</a>
+              <Button
+                size="lg"
+                data-testid="button-get-started"
+                className="bg-[#a8c686] hover:bg-[#95b574] text-white border-[#95b574]"
+                onClick={() => navigate("/auth")}
+              >
+                Get Started
               </Button>
             </div>
             <div className="flex-1 flex justify-center">
